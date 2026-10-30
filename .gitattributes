@@ -1,0 +1,15 @@
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_10.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_11.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_12.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_13.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_3.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_6.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_7.obj filter=lfs diff=lfs merge=lfs -text
+/CustomEngine/extracted_assets/meshes/Combined_Mesh_root__scene_9.obj filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/level3.resS filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/sharedassets0.assets filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/sharedassets0.assets.resS filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/sharedassets1.assets.resS filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/sharedassets3.assets filter=lfs diff=lfs merge=lfs -text
+/Fart[[:space:]]Together_Data/sharedassets3.assets.resS filter=lfs diff=lfs merge=lfs -text
+/UnityPlayer.dll filter=lfs diff=lfs merge=lfs -text
