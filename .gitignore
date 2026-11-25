@@ -37,3 +37,6 @@ prepare_3d_models.py
 extracted_assets/
 Models_Export/
 __pycache__/
+.venv/
+*.pyc
+.DS_Store

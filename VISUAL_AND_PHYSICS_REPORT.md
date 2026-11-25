@@ -1,175 +1,175 @@
-# تقرير الإصدار الشامل 8.4.0 لمحرك Fart Together Native C++ والأندرويد
+# Comprehensive Release Report 8.4.0 for Fart Together Native C++ and Android
 ## (Comprehensive AAA LAN Co-op Netcode, Player-Count Rim Sectors, Client Prediction & Reliable Event Counters - Version 8.4.0)
-### إصلاح تحكم اللاعب المنضم (Client)، وترقية شبكة اللعب التعاوني بتقنيات AAA، وتطبيق قاعدة تقسيم القارب بدقة (360° للاعب الواحد، النصف للاعبين، الثلث لثلاثة، والربع لأربعة)
+### Fixes for joined-player (client) controls, an AAA-grade co-op networking upgrade, and precise raft-boundary sectors (360° for one player, halves for two, thirds for three, and quarters for four)
 
 ---
 
-### الفهرس والمحتويات:
-1. **نظرة عامة على الإصدار v8.4.0 وحل طلبات المستخدم بدقة 100%**
-2. **التشخيص الهندسي والحلول الجذرية للأخطاء الخمسة المكتشفة في اللعب الشبكي**
-3. **تطبيق قاعدة حدود حركة القرصان على القارب حسب عدد اللاعبين (User Rim Sector Rule):**
-   - لاعب واحد (Solo): دوران حر كامل 360 درجة حول القارب ([-PI, PI])
-   - لاعبان (2 Players): تقسيم القارب إلى نصفين (النصف الأيسر للمضيف [-3.10, -0.05]، والنصف الأيمن للمنضم [0.05, 3.10])
-   - ثلاثة لاعبين (3 Players): تقسيم القارب إلى ثلاثة أثلاث متساوية (120° لكل لاعب)
-   - أربعة لاعبين (4 Players): تقسيم القارب إلى أربعة أرباع متساوية (90° لكل لاعب)
-4. **ترقية بروتوكول الشبكة والمحرك بتقنيات الـ AAA المتقدمة:**
-   - حفظ وتثبيت حالة المدخلات على المضيف (Server-Side Input State Latching) مع مؤقت صلاحية 180ms لمنع تقطع الغاز والدوران
-   - عدادات الأحداث المتزايدة الموثوقة (Reliable Monotonic Event Counters) للضغطة السريعة (	apBurstSeq) والانتحار (suicideSeq)
-   - التنبؤ الحركي الفوري للقرصان الثاني على جهاز العميل (Client-Side Prediction) بزمن استجابة 0ms
-   - الاستيفاء الزمني والتوقع الحركي للقارب بأقصر قوس دائري (Dead-Reckoning & Shortest-Arc Lerp)
-   - أولوية حزم الواي فاي في الموجهات المنزلية (QoS DSCP Low-Delay / IP_TOS 0x10)
-   - تصفية الحزم المتأخرة (Sequence Number Filtering)
-5. **إصلاح شاشة الردهة ومزامنة زر الجاهزية (hostReady و localIsReady)**
-6. **حزم التوزيع النهائية المحدثة:**
-   - ملف تشغيل الكمبيوتر: CustomEngine/FartTogetherNative.exe
-   - ملف حزمة الأندرويد الشاملة: %USERPROFILE%\\Desktop\\FartTogether_v8.4.0.apk
-7. **تحديث المستودع على GitHub ورابط المشروع**
+### Table of Contents
+1. **v8.4.0 overview and completion of the requested changes**
+2. **Engineering diagnosis and root-cause fixes for five discovered network gameplay issues**
+3. **Pirate movement sectors around the raft based on player count (User Rim Sector Rule):**
+   - One player (Solo): full 360-degree movement around the raft ([-PI, PI])
+   - Two players: divide the raft into halves (left half for the host [-3.10, -0.05], right half for the joining player [0.05, 3.10])
+   - Three players: divide the raft into three equal sectors (120° per player)
+   - Four players: divide the raft into four equal sectors (90° per player)
+4. **Advanced AAA upgrades to the network protocol and engine:**
+   - Server-side input-state latching with a 180 ms validity timeout to prevent gas and turning input from dropping out
+   - Reliable monotonic event counters for rapid-fire (`tapBurstSeq`) and suicide (`suicideSeq`) events
+   - Immediate client-side movement prediction for the second pirate, with 0 ms perceived response time
+   - Raft interpolation and dead reckoning using the shortest circular arc
+   - Wi-Fi packet prioritization on home routers (QoS DSCP Low-Delay / IP_TOS 0x10)
+   - Filtering of delayed packets (Sequence Number Filtering)
+5. **Lobby screen and ready-button synchronization fixes (`hostReady` and `localIsReady`)**
+6. **Updated final distribution packages:**
+   - PC executable: `CustomEngine/FartTogetherNative.exe`
+   - Universal Android package: `%USERPROFILE%\\Desktop\\FartTogether_v8.4.0.apk`
+7. **GitHub repository update and project link**
 
 ---
 
-### 1. نظرة عامة على الإصدار v8.4.0
+### 1. v8.4.0 Overview
 
-في هذا التحديث، تم حل المشكلة الحرجة المتمثلة في عدم قدرة اللاعب المنضم (Client) على التحكم بقرصانه أو إطلاق الغاز عند اللعب التعاوني عبر الشبكة المحلية (LAN Co-op):
-- تم تنفيذ الخطة المعمارية الشاملة AGENT_PLAN.md كاملة بنجاح.
-- تم تطبيق تعديل المستخدم الإلزامي الخاص بحدود حركة القرصان على حافة القارب:
-  * إذا كان لاعباً واحداً: 360 درجة كاملة.
-  * إذا كانا لاعبين: كل لاعب يأخذ نصف القارب بدقة.
-  * إذا كانوا ثلاثة: يقسم القارب إلى ثلاثة أثلاث.
-  * إذا كانوا أربعة: يقسم القارب إلى أربعة أرباع.
-- تم بناء وتشغيل نسخة الحاسوب بنجاح تام (FartTogetherNative.exe).
-- تم بناء كافة معماريات الأندرويد الثلاثة (rm64-v8a, rmeabi-v7a, x86_64) وتجميع حزمة APK الموقعة v8.4.0 بحجم 102.4 ميجابايت على سطح المكتب.
-- تم رفع المستودع إلى GitHub ومزامنة كافة التحديثات.
+This update resolves the critical issue that prevented a joining player (client) from controlling their pirate or firing gas during LAN co-op:
+- The full architecture plan in `AGENT_PLAN.md` was implemented.
+- The requested pirate movement limits around the raft were applied:
+  * One player: full 360-degree movement.
+  * Two players: each player gets exactly half of the raft.
+  * Three players: the raft is divided into thirds.
+  * Four players: the raft is divided into quarters.
+- The PC version (`FartTogetherNative.exe`) was built and run successfully.
+- All three Android architectures (`arm64-v8a`, `armeabi-v7a`, `x86_64`) were built and packaged into the signed v8.4.0 APK, sized 102.4 MB, on the desktop.
+- The repository was uploaded to GitHub and all updates were synchronized.
 
 ---
 
-# تقرير الإصدار الشامل 8.3.1 لمحرك Fart Together Native C++ والأندرويد
+# Comprehensive Release Report 8.3.1 for Fart Together Native C++ and Android
 ## (Comprehensive Video Background, LAN Co-op Discovery, Floating Player Names, Mobile Navigation & Clown Horn Overhaul - Version 8.3.1)
-### حل مشكلة خلفية الفيديو على الكمبيوتر، وإصلاح اكتشاف الغرف عبر الشبكة، وإلزامية اسم اللاعب وظهوره باللون الأبيض، وحذف النصوص الثابتة، وأزرار الرجوع، وضبط كاميرا الجوال، واستبدال صوت نقطة الحفظ
+### Fixes for the PC video background and LAN room discovery; required player names displayed in white; removal of hard-coded text; back buttons; mobile camera adjustments; and replacement of the checkpoint sound
 
 ---
 
-### الفهرس والمحتويات:
-1. **نظرة عامة على الإصدار v8.3.1 وحل طلبات المستخدم بدقة 100%**
-2. **التشخيص الهندسي والحل الجذري لخلفية الفيديو المتحركة (PNG vs JPG)**
-3. **حذف النصوص الثابتة غير المجدية (حذف كود 8HF78N الثابت من كافة الأقسام)**
-4. **النظام المتكامل للعب عبر الشبكة المحلية (LAN Co-op 2.0):**
-   - آلية الاكتشاف الذاتي ومسح الشبكة الفرعية (Subnet Sweep Discovery) لتجاوز قيود الراوتر
-   - إضافة متغير اسم اللاعب وإلزاميته قبل إنشاء أو الانضمام لأي غرفة
-   - ظهور اسم كل لاعب باللون الأبيض فوق رأسه في المسبح والسباق بخط اللعبة الأصلي
-5. **إضافة أزرار الرجوع ودعم زر الرجوع في هواتف الأندرويد (KEY_BACK)**
-6. **التحسين الشامل لكاميرا الجوال وإلغاء الدوران التلقائي غير المرغوب عند نقاط الحفظ**
-7. **استبدال صوت نقطة الحفظ ببوق المهرج المرفق وحذف القديم نهائياً**
-8. **حزم التوزيع النهائية المحدثة (PC Native EXE & Universal Fat APK v8.3.1)**
-9. **معرض صور التحقق (Verification Screenshots)**
+### Table of Contents
+1. **v8.3.1 overview and completion of the requested changes**
+2. **Engineering diagnosis and root-cause fix for the video background (PNG vs JPG)**
+3. **Removal of unnecessary hard-coded text (remove the fixed code `8HF78N` from all sections)**
+4. **Complete LAN co-op system (LAN Co-op 2.0):**
+   - Automatic discovery and subnet sweep to work around router restrictions
+   - Require a player name before creating or joining a room
+   - Display each player's name in white above their head in the pool and during the race, using the game's original font
+5. **Back buttons and Android back-button support (`KEY_BACK`)**
+6. **Comprehensive mobile camera improvements and removal of unwanted automatic rotation at checkpoints**
+7. **Replace the checkpoint sound with the supplied clown horn and remove the old sound**
+8. **Updated final distribution packages (PC Native EXE & Universal Fat APK v8.3.1)**
+9. **Verification screenshots**
 
 ---
 
-### 1. نظرة عامة على الإصدار v8.3.1
+### 1. v8.3.1 Overview
 
-في هذا التحديث التراكمي المخصص، تمت الاستجابة الفورية لكافة الملاحظات المرفوعة من المستخدم:
-1. **تشغيل خلفية الفيديو في نسخة الكمبيوتر والجوال:** معالجة سبب ظهور الشاشة السوداء في الصورة المرفقة من خلال التحول إلى صيغة PNG عالية الدقة لـ 36 إطاراً متناسقاً.
-2. **حذف النص الثابت بجانب قسم البحث عن غرفة:** تم الحذف الكلي لمربع النص الثابت `8HF78N` من القائمة الرئيسية، واستبدال كافة الأكواد الثابتة بأكواد غرف ديناميكية مشفرة من الـ IP الفعلي.
-3. **إصلاح الاتصال الشبكي (LAN Discovery):** تفعيل مسح الشبكة الفرعية السريع (Subnet Sweep) لضمان عثور اللاعبين على بعضهم فوراً على نفس شبكة الواي فاي بدون أن تحظرها الموجهات المنزلية.
-4. **شرط إدخال اسم اللاعب وظهوره باللون الأبيض فوق الرأس:** إضافة حقل إدخال اسم اللاعب في قسمي إنشاء غرفة والبحث عن غرفة، واشتراط إدخال الاسم للانضمام، مع إظهار الاسم عائماً باللون الأبيض فوق رأس كل قرصان في اللوبي وفي السباق المائي.
-5. **أزرار الرجوع ودعم زر أندرويد (Back Button):** إضافة زر رجوع واضح وكبير في قسم إنشاء غرفة والبحث عن غرفة، مع برمجة الاستجابة لزر الرجوع الفعلي ونظام الملاحة في هواتف أندرويد (`KEY_BACK`).
-6. **ضبط كاميرا الجوال وحل دورانها عند نقاط الحفظ:** حل مشكلة معادلة الاتجاه المعكوس التي كانت تسبب دوران الكاميرا 180 درجة للخلف، وتعطيل الدوران التلقائي على الجوال لمنح اللاعب تحكماً سلساً ومستقراً باللمس.
-7. **صوت بوق المهرج لنقاط الحفظ:** استبدال صوت نقطة الحفظ القديم بملف بوق المهرج المرفق من المستخدم (`vidssave.com صوت بوق مهرج _للمونتاج_ 48KBPS.mp3`).
-8. **الالتزام بأمر عدم الرفع:** تم الامتناع التام عن الرفع إلى GitHub (`git push`) وفقاً للتوجيه الصريح من المستخدم.
-
----
-
-### 2. التشخيص الهندسي والحل الجذري لخلفية الفيديو
-
-- **السبب الجذري لظهور الشاشة السوداء في صورة الكمبيوتر:**
-  - عند فحص مكتبة Raylib 6.2 المترجمة للحاسوب، تبيّن أن دعم صيغ JPG غير مفعل في طبقة `stb_image` الخاصة بها (`WARNING: IMAGE: Data format not supported`).
-  - عند محاولة تحميل ملفات `frame_%03d.jpg`، أعادت الدالة `id = 0`، ونظراً لأن مصفوفة الإطارات لم تكن فارغة عددياً، تم تخطي كود الخلفية الاحتياطية وسقط المحرك إلى مسح الشاشة باللون الداكن `Color{ 18, 22, 34, 255 }` وهو ما ظهر في لقطة شاشة المستخدم.
-- **الحل الجذري المعتمد:**
-  - تم استخراج 36 إطاراً كاملة بدقة فائقة بصيغة **PNG** (`frame_001.png` إلى `frame_036.png`).
-  - أثبت الفحص البرمجي تحميل خامات الـ PNG فوراً بحجم 960x540 و 32 بت دون أي تحذيرات.
-  - تم تحديث كود العرض في `GameEngine.cpp` ليفحص صلاحية المعرف `if (curFrame.id != 0)`، وتوفير انتقال تلقائي إلى لوحة الواحة عالية الدقة `texMenuOasisFull` (PNG) كحماية إضافية تمنع أي شاشة سوداء تحت أي ظرف.
+In this cumulative update, all submitted feedback was addressed:
+1. **Video background on PC and mobile:** The black-screen issue shown in the supplied image was addressed by switching to 36 consistently formatted high-resolution PNG frames.
+2. **Remove the fixed text beside room search:** The fixed `8HF78N` text box was completely removed from the main menu, and all fixed codes were replaced with dynamic room codes derived from the actual IP address.
+3. **Fix LAN discovery:** Fast subnet sweeping was enabled so players on the same Wi-Fi network can find each other without home routers blocking discovery.
+4. **Require a player name and display it in white above the player's head:** Name-entry fields were added to the create-room and find-room screens. A name is required to join, and each pirate's name is shown floating in white above their head in the lobby and during the water race.
+5. **Back buttons and Android back-button support:** A clear, large back button was added to the create-room and find-room sections, and the game now responds to the physical Android back button and navigation (`KEY_BACK`).
+6. **Adjust the mobile camera and fix rotation at checkpoints:** The reversed-direction calculation that caused the camera to turn 180 degrees backward was fixed. Automatic rotation was disabled on mobile so players have smooth, stable touch control.
+7. **Clown-horn checkpoint sound:** The old checkpoint sound was replaced with the clown-horn file supplied by the user (`vidssave.com clown horn for editing 48KBPS.mp3`).
+8. **Respect the instruction not to upload:** No GitHub upload (`git push`) was performed, in accordance with the user's explicit direction.
 
 ---
 
-### 3. حذف النصوص الثابتة (إزالة 8HF78N نهائياً)
+### 2. Engineering Diagnosis and Root-Cause Fix for the Video Background
 
-- في الإصدارات السابقة، كان هناك مربع مائل في القائمة الرئيسية بجانب زر `البحث عن غرفة` يعرض كوداً اختبارياً ثابتاً `8HF78N`.
-- **التنفيذ في v8.3.1:**
-  - تم حذف رسم المربع والنص `8HF78N` نهائياً من القائمة الرئيسية (`SCREEN_MAIN_MENU`).
-  - تم حذف أي قيمة ثابتة لـ `8HF78N` في قسم البحث والإنشاء، وأصبح كود الغرفة يعتمد كلياً على التوليد الحي من البايتات الفعلية لعنوان IP المضيف عبر دالة `LanGetRoomCode()`.
-
----
-
-### 4. نظام اللعب عبر الشبكة المحلية (LAN Co-op 2.0)
-
-1. **اكتشاف الغرف بدون قيود الراوتر (Subnet Sweep Discovery):**
-   - تقوم معظم موجهات Wi-Fi المنزلية وخاصيات توفير الطاقة في هواتف أندرويد بحظر حزم البث العام `255.255.255.255`.
-   - في هذا التحديث، يقوم جهاز المنضم (Client) عند فتح شاشة البحث بإرسال نبضات استكشاف خفيفة مباشرة عبر نطاق الـ IP المحلي الفرعي (من 1 إلى 254 على المنفذ 7777 و 7778).
-   - يقوم المضيف بالرد الفوري بحزمة Unicast مباشرة إلى جهاز المنضم تحتوي على كود الغرفة واسم المضيف والمنفذ.
-   - تظهر الغرف المفتوحة فوراً في قائمة تفاعلية عريضة تحتوي على:
-     - اسم المضيف (Host Name).
-     - كود الغرفة ورقم الـ IP والمنفذ.
-     - عدد اللاعبين المتصلين (`1/2`).
-     - زر انضمام بارز `[ انضمام / JOIN ]`.
-2. **إلزامية إدخال اسم اللاعب (Player Name Requirement):**
-   - تمت إضافة حقل إدخال اسم اللاعب في قسم إنشاء غرفة وقسم البحث عن غرفة.
-   - يدعم الحقل الكتابة الحية ومسح الحروف (`Backspace`).
-   - لا يمكن الضغط على زر إنشاء غرفة أو الانضمام لأي غرفة إلا بعد كتابة اسم صالح، وفي حال كان الحقل فارغاً يظهر تنبيه باللون الأحمر: `! يرجى كتابة اسمك أولاً !`.
-   - يتم إرسال اسم اللاعب داخل حزم الشبكة `LanLobbyPacket` و `LanBeaconPacket` ليتعرف اللاعبون على بعضهم فور الاتصال.
-3. **ظهور اسم اللاعب باللون الأبيض فوق الرأس بخط اللعبة:**
-   - **في اللوبي (`SCREEN_LAN_LOBBY`):** يظهر اسم اللاعب الأول باللون الأبيض الساطع فوق رأسه في المسبح، ويظهر اسم اللاعب الثاني فور انضمامه فوق رأسه بخط اللعبة العريض `fontUIBold` مع وسادة داكنة مستديرة لضمان القراءة الواضحة.
-   - **أثناء السباق المائي (`SCREEN_GAMEPLAY`):** يتم حساب موضع رأس كل قرصان ثلاثي الأبعاد في العالم وإسقاطه إلى الشاشة عبر `GetWorldToScreen`، ويتم رسم اسم القرصان باللون الأبيض `WHITE` فوق رأسه في أي مكان في النهر.
+- **Root cause of the black screen in the PC image:**
+  - Inspection of the compiled PC version of Raylib 6.2 showed that JPG support was disabled in its `stb_image` layer (`WARNING: IMAGE: Data format not supported`).
+  - Loading `frame_%03d.jpg` returned `id = 0`. Since the frame array was not numerically empty, the fallback-background code was skipped, and the engine cleared the screen to the dark color `Color{ 18, 22, 34, 255 }`, as seen in the user's screenshot.
+- **Implemented root-cause fix:**
+  - All 36 frames were extracted at high resolution in **PNG** format (`frame_001.png` through `frame_036.png`).
+  - Programmatic checks confirmed that the PNG textures loaded immediately at 960x540 and 32-bit color without warnings.
+  - Rendering code in `GameEngine.cpp` was updated to check texture validity with `if (curFrame.id != 0)`. It also falls back to the high-resolution Oasis background panel `texMenuOasisFull` (PNG) to prevent a black screen.
 
 ---
 
-### 5. أزرار الرجوع ودعم زر أندرويد (Back Navigation)
+### 3. Removal of Hard-Coded Text (Remove `8HF78N` Completely)
 
-1. **في شاشة البحث عن غرفة (`SCREEN_FIND_LOBBY`):**
-   - تمت إضافة زر علوي بارز `[ < رجوع ]` / `[ < BACK ]` في أعلى اليسار بحجم مريح للمس.
-2. **في شاشة إنشاء غرفة ولوبي الانتظار (`SCREEN_LAN_LOBBY`):**
-   - تمت إضافة زر علوي بارز `[ < خروج ]` / `[ < LEAVE ]` يتيح مغادرة الغرفة وإغلاق الاتصال والعودة للقائمة الرئيسية.
-3. **دعم أزرار هواتف أندرويد الفعلية (`KEY_BACK`):**
-   - تمت برمجة الاستجابة لزر الرجوع في شريط الملاحة بهواتف أندرويد (`KEY_BACK = 4`) وزر `ESC` في لوحة المفاتيح في كافة شاشات اللعبة، مما يتيح للاعب الرجوع خطوة واحدة للخلف بلمسة واحدة طبيعية.
+- Previous versions showed a tilted box beside the `Find Room` button on the main menu with the fixed test code `8HF78N`.
+- **Implemented in v8.3.1:**
+  - The box and `8HF78N` text were completely removed from the main menu (`SCREEN_MAIN_MENU`).
+  - All fixed `8HF78N` values were removed from room search and creation. Room codes are now generated dynamically from the host's actual IP-address bytes by `LanGetRoomCode()`.
 
 ---
 
-### 6. ضبط كاميرا الجوال وإلغاء الدوران التلقائي
+### 4. LAN Co-op System (LAN Co-op 2.0)
 
-- **تشخيص خلل دوران الكاميرا عند نقاط الحفظ:**
-  - كانت خوارزمية `Auto Recenter` القديمة تعتمد على معادلة اتجاه معكوسة `atan2f(-raft.velocity.x, -raft.velocity.z)`، مما كان يوجه الكاميرا 180 درجة إلى الخلف كلما تباطأ القارب أو انعطف في النهر.
-  - كان هذا التدوير يشتت انتباه اللاعب خصوصاً عند المرور بنقاط الحفظ.
-- **الحل المطبق:**
-  - تم تعطيل ميزة التدوير التلقائي تماماً على الجوال وعند استخدام تدوير الشاشة باللمس، لتبقى الكاميرا في الزاوية التي اختارها اللاعب دون أن تدور لوحدها.
-  - تم تثبيت زاوية الكاميرا عند نقاط الحفظ لمنع أي قفزات مفاجئة.
-  - تم ضبط حساسية تدوير الكاميرا باللمس وحصر زاوية الارتفاع الرأسية بين `0.05` و `0.95` لمنع انقلاب الكاميرا أو اختراقها لسطح الماء.
-
----
-
-### 7. استبدال صوت نقطة الحفظ ببوق المهرج
-
-- تم تحويل ملف الصوت المرفق من المستخدم `vidssave.com صوت بوق مهرج _للمونتاج_ 48KBPS.mp3` إلى ملف صوتي عالي الدقة `checkpoint_chime.wav` بتردد 44.1kHz و 32 بت.
-- تم استبدال الملف القديم في مجلدي المشروع `extracted_assets/audio/` و `CustomEngine/extracted_assets/audio/` مع حذف الصوت القديم نهائياً.
-- تصدح نغمة بوق المهرج المبهجة فور ملامسة القارب لأي بوابة من بوابات نقاط الحفظ في مجرى النهر.
-
----
-
-### 8. حزم التوزيع النهائية المحدثة (v8.3.1)
-
-1. **الملف التنفيذي للحاسوب (Windows PC Native):**
-   - المسار: `CustomEngine/FartTogetherNative.exe`
-   - تم تجميعه بنجاح بـ MSVC C++20 مع كافة التعديلات وشيدرات GLSL 3.30.
-2. **حزمة أندرويد الموحدة الشاملة (Universal FAT APK):**
-   - المسارات:
-     - على سطح المكتب: `C:\Users\ghenemi\Desktop\FartTogether_v8.3.1.apk`
-     - في جذر المشروع: `g:\Steam\SteamApps\common\Fart Together Demo\FartTogether_v8.3.1.apk`
-   - الحجم: 102.4 ميغابايت.
-   - المعماريات المضمنة: `arm64-v8a` و `armeabi-v7a` و `x86_64`.
-   - تم التوقيع والمحاذاة رسميّاً بحزم v2 و v3.
+1. **Discover rooms without router restrictions (Subnet Sweep Discovery):**
+   - Many home Wi-Fi routers and Android phone power-saving features block the general broadcast address `255.255.255.255`.
+   - When the joining player (client) opens the find-room screen, the device sends lightweight discovery probes directly across the local subnet (addresses 1 through 254 on ports 7777 and 7778).
+   - The host immediately replies to the client with a unicast packet containing the room code, host name, and port.
+   - Open rooms appear in a wide interactive list containing:
+     - Host name.
+     - Room code, IP address, and port.
+     - Number of connected players (`1/2`).
+     - A prominent join button `[ JOIN ]`.
+2. **Require a player name:**
+   - Player-name fields were added to the create-room and find-room sections.
+   - The field supports live typing and deleting characters (`Backspace`).
+   - The create-room and join-room buttons cannot be used until a valid name is entered. If the field is empty, a red warning appears: `! Please enter your name first!`.
+   - The player name is sent in `LanLobbyPacket` and `LanBeaconPacket` network packets so players can identify each other after connecting.
+3. **Display player names in white above their heads using the game's font:**
+   - **In the lobby (`SCREEN_LAN_LOBBY`):** The first player's name appears in bright white above their head in the pool. The second player's name appears above their head as soon as they join, using the game's bold `fontUIBold` font and a rounded dark background for readability.
+   - **During the water race (`SCREEN_GAMEPLAY`):** Each pirate's 3D head position is projected onto the screen with `GetWorldToScreen`, and the pirate's name is drawn in white above their head anywhere along the river.
 
 ---
 
-### 9. معرض صور التحقق (Verification Screenshots)
+### 5. Back Buttons and Android Back Navigation
 
-- [القائمة الرئيسية بخلفية الفيديو المتحركة الملونة وشعار v8.3.1 مع حذف النص الثابت](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_01_main_menu.png)
-- [قسم البحث عن غرفة مع حقل اسم اللاعب الإلزامي وزر الرجوع واكتشاف الغرف](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_02_find_lobby.png)
-- [لوبي الانتظار مع كود الغرفة الديناميكي وأسماء اللاعبين البيضاء وزر المغادرة](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_03_lobby.png)
-- [أسلوب اللعب مع الأسماء العائمة البيضاء فوق رؤوس القراصنة والكاميرا المستقرة](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_04_gameplay.png)
+1. **Find-room screen (`SCREEN_FIND_LOBBY`):**
+   - A prominent, touch-friendly `[ < BACK ]` button was added in the upper-left corner.
+2. **Create-room screen and waiting lobby (`SCREEN_LAN_LOBBY`):**
+   - A prominent `[ < LEAVE ]` button was added to leave the room, close the connection, and return to the main menu.
+3. **Physical Android back button support (`KEY_BACK`):**
+   - The game was programmed to respond to the Android navigation-bar back button (`KEY_BACK = 4`) and the keyboard's `ESC` key on all screens, allowing the player to go back one step.
+
+---
+
+### 6. Mobile Camera Adjustments and Removal of Automatic Rotation
+
+- **Diagnosis of camera rotation at checkpoints:**
+  - The old `Auto Recenter` algorithm used a reversed direction calculation, `atan2f(-raft.velocity.x, -raft.velocity.z)`, which turned the camera 180 degrees backward whenever the raft slowed or turned in the river.
+  - This rotation distracted the player, especially when passing checkpoints.
+- **Implemented fix:**
+  - Automatic rotation was disabled on mobile and during touch-based camera rotation, keeping the camera at the angle selected by the player.
+  - The camera angle was held steady at checkpoints to prevent sudden jumps.
+  - Touch camera sensitivity was adjusted, and the vertical angle was limited to `0.05` through `0.95` to prevent camera inversion or clipping through the water surface.
+
+---
+
+### 7. Replace the Checkpoint Sound with the Clown Horn
+
+- The user-supplied audio file (`vidssave.com clown horn for editing 48KBPS.mp3`) was converted to the high-quality `checkpoint_chime.wav` format at 44.1 kHz and 32-bit depth.
+- The old file was replaced in the project's `extracted_assets/audio/` and `CustomEngine/extracted_assets/audio/` folders, and the old sound was removed.
+- The cheerful clown-horn sound plays as soon as the raft touches any checkpoint gate in the river.
+
+---
+
+### 8. Updated Final Distribution Packages (v8.3.1)
+
+1. **Windows PC native executable:**
+   - Path: `CustomEngine/FartTogetherNative.exe`
+   - Successfully built with MSVC C++20, including all changes and GLSL 3.30 shaders.
+2. **Universal Android package (Universal FAT APK):**
+   - Paths:
+     - Desktop: `C:\Users\ghenemi\Desktop\FartTogether_v8.3.1.apk`
+     - Project root: `g:\Steam\SteamApps\common\Fart Together Demo\FartTogether_v8.3.1.apk`
+   - Size: 102.4 MB.
+   - Included architectures: `arm64-v8a`, `armeabi-v7a`, and `x86_64`.
+   - Officially signed and aligned with APK signature schemes v2 and v3.
+
+---
+
+### 9. Verification Screenshots
+
+- [Main menu with colorful animated video background, v8.3.1 logo, and fixed text removed](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_01_main_menu.png)
+- [Find-room screen with required player-name field, back button, and room discovery](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_02_find_lobby.png)
+- [Waiting lobby with dynamic room code, white player names, and leave button](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_03_lobby.png)
+- [Gameplay with white floating names above the pirates and a stable camera](file:///C:/Users/ghenemi/.gemini/antigravity/brain/4ed397dd-3767-496a-a001-6720de8fc85e/screenshots/v8_3_1_04_gameplay.png)
