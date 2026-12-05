@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fart Together - Live Project</title>
+  <style>
+    :root { color-scheme: dark; --cyan:#57d9ff; --lime:#d8ff73; --ink:#07131d; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; font-family:Inter,system-ui,sans-serif; color:#edfaff;
+      background:radial-gradient(circle at 75% 20%, #164e63 0, transparent 35%), linear-gradient(135deg,#07131d,#0b2230 58%,#102e32);
+    }
+    main { width:min(1120px,calc(100% - 32px)); margin:auto; padding:64px 0; }
+    .hero { display:grid; grid-template-columns:1fr 1fr; gap:48px; align-items:center; }
+    .badge { display:inline-block; border:1px solid #75ebff55; color:var(--cyan); border-radius:999px; padding:8px 12px; font-size:.82rem; }
+    h1 { margin:18px 0 12px; font-size:clamp(3rem,7vw,6.5rem); line-height:.88; letter-spacing:-.06em; }
+    h1 span { color:var(--lime); }
+    p { color:#b8ccd4; line-height:1.7; max-width:620px; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+    .button { text-decoration:none; color:#07131d; background:var(--lime); border-radius:12px; padding:14px 18px; font-weight:800; }
+    .button.secondary { background:#ffffff12; color:#fff; border:1px solid #ffffff24; }
+    .preview { position:relative; border:1px solid #ffffff1c; border-radius:24px; overflow:hidden; background:#0003; box-shadow:0 28px 80px #0008; }
+    .preview img { width:100%; display:block; aspect-ratio:16/10; object-fit:cover; }
+    .live { position:absolute; left:18px; top:18px; background:#ef476f; border-radius:999px; padding:8px 11px; font-size:.75rem; font-weight:900; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px; }
+    .stat { border:1px solid #ffffff12; border-radius:14px; padding:16px; background:#ffffff08; }
+    .stat strong { display:block; color:var(--lime); font-size:1.4rem; }
+    .stat span { color:#9eb3bb; font-size:.82rem; }
+    .notice { margin-top:32px; border-left:3px solid var(--cyan); padding:10px 16px; color:#9eb3bb; }
+    @media (max-width:800px) { main { padding:34px 0; } .hero { grid-template-columns:1fr; } .stats { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="badge">CUSTOM ENGINE - LIVE BUILD</div>
+        <h1>Fart <span>Together</span></h1>
+        <p>A multiplayer river-racing game experience built with C++17 and Raylib. Explore the project, view the engine, or download the Windows executable.</p>
+        <div class="actions">
+          <a class="button" href="../CustomEngine/FartTogetherNative.exe">Download for Windows</a>
+          <a class="button secondary" href="https://github.com/abhishekp1428-wq/FartTogether-CustomEngine">View Project</a>
+        </div>
+        <div class="notice">This native build runs on Windows. Browser gameplay requires a separate WebAssembly port.</div>
+      </div>
+      <div>
+        <div class="preview">
+          <span class="live">PROJECT</span>
+          <img src="../CustomEngine/test_top.png" alt="Fart Together engine preview">
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>C++17</strong><span>Native engine</span></div>
+          <div class="stat"><strong>4 Players</strong><span>Shared raft</span></div>
+          <div class="stat"><strong>Raylib</strong><span>OpenGL 3.3</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
